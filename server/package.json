@@ -31,7 +31,7 @@
     "@kirdock/discordjs-voice-recorder": "1.2.0",
     "@snazzah/davey": "0.1.12",
     "archiver": "8.0.0",
-    "axios": "1.21.0",
+    "axios": "1.22.0",
     "bufferutil": "4.1.0",
     "connect-history-api-fallback": "2.0.0",
     "discord.js": "14.28.0",
