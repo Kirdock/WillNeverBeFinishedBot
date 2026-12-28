@@ -1,7 +1,10 @@
 import type { Snowflake } from 'discord.js';
 import { createServerSettings } from '../utils/ServerSettings.js';
 import type { IUserToken } from '../interfaces/UserToken.js';
-import type { Collection, Db, DeleteResult, Document, Filter, FindOptions, InsertManyResult, InsertOneResult, UpdateFilter, UpdateResult } from 'mongodb';
+import type {
+    Collection, Db, DeleteResult, Document, Filter,
+    FindOneOptions, FindOptions, InsertManyResult, InsertOneResult, UpdateFilter, UpdateResult
+} from 'mongodb';
 import { MongoClient, ObjectId } from 'mongodb';
 import { createUser } from '../utils/User.js';
 import { ErrorTypes } from './ErrorTypes.js';
@@ -151,7 +154,7 @@ export class DatabaseHelper {
     }
 
     public async getIntro(userId: Snowflake, serverId: Snowflake): Promise<string | undefined> {
-        const projection: FindOptions<IUser> =
+        const projection: FindOneOptions =
             {
                 projection: {
                     intros: {
@@ -288,7 +291,7 @@ export class DatabaseHelper {
         const findQuery: Filter<ILog> = {
             serverId,
         };
-        const query: FindOptions<ILog> = {
+        const query: FindOptions = {
             ...(pageSize && pageKey && pageSize > 0 && pageKey >= 0 &&
                 {
                     limit: pageSize,
