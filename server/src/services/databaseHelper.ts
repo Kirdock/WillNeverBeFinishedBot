@@ -177,7 +177,9 @@ export class DatabaseHelper {
     }
 
     public async addSoundMetaThroughStream(stream: Readable, path: string, fileName: string, category: string, userId: string, serverId: string): Promise<void> {
-        await fileHelper.normalizeStreamAndSave(stream, path);
+        if (!await fileHelper.normalizeStreamAndSave(stream, path)) {
+            throw new Error('Could not process the sound file');
+        }
         const soundsMeta = createSoundMeta(path, fileHelper.getFileName(fileName), category, userId, serverId);
         void this.logSoundUpload([soundsMeta]);
         await this.soundMetaCollection.insertOne(soundsMeta);
