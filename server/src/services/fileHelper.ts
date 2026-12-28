@@ -1,11 +1,10 @@
 import { existsSync, mkdirSync, readFileSync } from 'fs';
 import { basename, extname, join } from 'path';
-import ffmpeg from 'fluent-ffmpeg';
 import { rename, unlink } from 'fs/promises';
 import { EnvironmentConfig } from './config.js';
 import { scopedLogger } from './logHelper.js';
+import { loudnorm, probeDuration } from '../utils/ffmpeg.js';
 import type { Readable } from 'stream';
-import { PassThrough } from 'stream';
 import { v4 as uuidv4 } from 'uuid';
 
 const logger = scopedLogger('FILE_SYSTEM');
@@ -86,60 +85,34 @@ class FileHelper {
     }
 
     public async normalizeFile(file: Express.Multer.File): Promise<boolean> {
-        return await new Promise((resolve) => {
-            const newFileName = this.getFileName(file.filename) + '.mp3';
-            const tempPath = join(this.workFolder, newFileName);
-            ffmpeg(file.path)
-                .audioFilter('loudnorm')
-                .on('error', (e) => {
-                    logger.error(e, 'Normalize files');
-                    resolve(false);
-                })
-                .on('end', async () => {
-                    try {
-                        const newPath = join(file.destination, newFileName);
-                        await unlink(file.path);
-                        await rename(tempPath, newPath);
-                        file.path = newPath;
-                    } catch {
-                        await this.deleteFile(tempPath);
-                    }
-                    resolve(true);
-                })
-                .save(tempPath);
-        });
+        const newFileName = this.getFileName(file.filename) + '.mp3';
+        const tempPath = join(this.workFolder, newFileName);
+        const newPath = join(file.destination, newFileName);
+        try {
+            await loudnorm(file.path, tempPath);
+            // move first, so the upload is never deleted without a replacement
+            await rename(tempPath, newPath);
+            if (file.path !== newPath) {
+                await this.deleteFile(file.path);
+            }
+            file.path = newPath;
+            return true;
+        } catch (e) {
+            logger.error(e as Error, 'Normalize files');
+            await this.deleteFile(tempPath);
+            return false;
+        }
     }
 
     public async normalizeStreamAndSave(file: Readable, path: string): Promise<boolean> {
-        return await new Promise((resolve) => {
-            ffmpeg(file)
-                .audioFilter('loudnorm')
-                .on('error', (e) => {
-                    logger.error(e, 'Normalize files');
-                    resolve(false);
-                })
-                .on('end', async () => {
-                    resolve(true);
-                })
-                .save(path);
-        });
-    }
-
-    public async normalizeStream(stream: Readable): Promise<PassThrough> {
-        const passThrough = new PassThrough();
-        await new Promise((resolve) => {
-            ffmpeg(stream)
-                .audioFilter('loudnorm')
-                .on('error', (e) => {
-                    logger.error(e, 'Normalize files');
-                    resolve(e);
-                })
-                .on('end', async () => {
-                    resolve(true);
-                })
-                .writeToStream(passThrough);
-        });
-        return passThrough;
+        try {
+            await loudnorm(file, path);
+            return true;
+        } catch (e) {
+            logger.error(e as Error, 'Normalize files');
+            await this.deleteFile(path);
+            return false;
+        }
     }
 
     public generateSoundPath(fileName: string): string {
@@ -151,15 +124,7 @@ class FileHelper {
     }
 
     public async getFileDuration(filePath: string): Promise<number> {
-        return new Promise<number>((resolve, reject) => {
-            ffmpeg.ffprobe(filePath, (err, data) => {
-                if (err || data.format.duration === undefined) {
-                    reject(err);
-                    return;
-                }
-                resolve(data.format.duration);
-            });
-        });
+        return probeDuration(filePath);
     }
 }
 
