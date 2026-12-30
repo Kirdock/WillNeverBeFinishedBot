@@ -28,7 +28,7 @@
   "dependencies": {
     "@discordjs/voice": "0.19.2",
     "@distube/ytdl-core": "latest",
-    "@kirdock/discordjs-voice-recorder": "^1.2.1",
+    "@kirdock/discordjs-voice-recorder": "^1.2.2",
     "@snazzah/davey": "0.1.12",
     "archiver": "8.0.0",
     "axios": "1.22.0",
@@ -64,7 +64,7 @@
     "typescript-eslint": "8.72.1"
   },
   "allowScripts": {
-    "@discordjs/opus@0.10.0": true,
+    "@discordjs/opus@0.11.0": true,
     "sodium@3.0.2": true,
     "bufferutil@4.1.0": true,
     "utf-8-validate@6.0.6": true,
